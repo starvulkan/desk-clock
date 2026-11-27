@@ -1,4 +1,12 @@
 /* ============ Screen 4: F1 (P1xp clock edition) ============ */
+#screen-f1 {
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 3vw;
+  padding: 4vh 4vw 9vh;
+}
+
+/* Track photo fills the screen; only the corners with text get darkened */
 .f1-photo {
   position: absolute;
   inset: 0;
@@ -8,37 +16,86 @@
   transition: opacity 1s ease;
 }
 .f1-photo.on { opacity: 1; }
-
 .f1-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(5, 4, 13, 0.75) 0%, rgba(5, 4, 13, 0.3) 60%, rgba(5, 4, 13, 0.6) 100%);
+  background:
+    linear-gradient(0deg, rgba(5, 4, 13, 0.88) 0%, rgba(5, 4, 13, 0.45) 38%, rgba(5, 4, 13, 0) 65%),
+    linear-gradient(90deg, rgba(5, 4, 13, 0.35) 0%, rgba(5, 4, 13, 0) 50%);
 }
 
+/* Left: race info written straight on the photo */
 .f1-main {
-  flex: 1.6;
+  position: relative;
+  flex: 1;
   min-width: 0;
-  align-self: stretch;
-  padding: 4vh 3.5vw;
   display: flex;
   flex-direction: column;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
 }
+.f1-pill {
+  align-self: flex-start;
+  padding: 0.8vh 1.6vw;
+  border-radius: 999px;
+  font-size: 2.6vh;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-shadow: none;
+  background: rgba(5, 4, 13, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.f1-pill:empty { display: none; }
 .f1-gp {
-  font-size: 7vh;
-  line-height: 1.1;
+  margin-top: auto;
+  font-family: var(--display);
+  font-size: 4.6vh;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.f1-circuit { font-size: 3.6vh; margin-top: 0.5vh; }
-.f1-next { margin-top: auto; }
-.f1-time {
-  font-size: 13vh;
-  line-height: 1.05;
-  margin: 1vh 0;
-  font-variant-numeric: tabular-nums;
+.f1-label {
+  margin-top: 1vh;
+  font-size: 3vh;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--c3);
+  text-shadow: 0 0 10px var(--c3);
 }
-.f1-when { font-size: 3.6vh; }
+.f1-time {
+  font-family: var(--display);
+  font-size: 9.5vh;
+  font-weight: 400;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  text-shadow: 0 0 18px var(--c2), 0 0 40px var(--c1);
+}
+.f1-when { margin-top: 0.5vh; font-size: 3.4vh; color: rgba(255, 255, 255, 0.85); }
+
+/* Session progress bar (only while live) */
+.f1-progress {
+  display: none;
+  width: 75%;
+  height: 5px;
+  margin-top: 2vh;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+#screen-f1.live .f1-progress { display: block; }
+#f1-bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3));
+  box-shadow: 0 0 10px var(--c3);
+}
 
 /* Pulsing dot next to the label while a session is live */
 #screen-f1.live #f1-label::before {
@@ -54,35 +111,41 @@
 }
 @keyframes f1pulse { 50% { opacity: 0.3; transform: scale(0.75); } }
 
+/* Right: slim schedule panel that lets the photo show through */
 .f1-side {
-  flex: 1;
-  min-width: 0;
-  align-self: stretch;
-  padding: 4vh 2.5vw;
-  display: flex;
-  flex-direction: column;
+  position: relative;
+  align-self: flex-end;
+  width: 33%;
+  flex-shrink: 0;
+  padding: 2.5vh 2vw;
+  border-radius: 20px;
+  background: rgba(5, 4, 13, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
-.f1-sched {
-  list-style: none;
-  flex: 1;
-  margin-top: 1.5vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
+.f1-side-title {
+  margin-bottom: 1vh;
+  font-size: 2.4vh;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
 }
+.f1-sched { list-style: none; }
 .f1-sched li {
   display: flex;
   justify-content: space-between;
   gap: 1vw;
-  padding: 0.8vh 0;
-  font-size: 3.3vh;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.9vh 0 0.9vh 1vw;
+  font-size: 3vh;
+  border-left: 3px solid transparent;
 }
-.f1-sched li:last-child { border-bottom: none; }
-.f1-sched .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.f1-sched .name { font-weight: 600; }
+.f1-sched .when { color: rgba(255, 255, 255, 0.7); font-variant-numeric: tabular-nums; }
 .f1-sched li[data-state="finished"] { opacity: 0.4; }
-.f1-sched li[data-state="live"] .name {
-  font-weight: 700;
-  color: var(--c3);
-  text-shadow: 0 0 8px var(--c3);
-}
+.f1-sched li[data-state="live"] { border-left-color: var(--c3); }
+.f1-sched li[data-state="live"] .name { color: var(--c3); text-shadow: 0 0 8px var(--c3); }
+
+.lite .f1-pill,
+.lite .f1-side { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(5, 4, 13, 0.6); }

@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Desk Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Climate+Crisis&family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="f1.css">
 </head>
@@ -18,17 +21,24 @@
   <main id="screens">
     <!-- Screen 1: clock, date and weather -->
     <section class="screen" id="screen-clock">
-      <div class="glass clock-card">
-        <div id="time" class="neon time">--:--</div>
-        <div id="date" class="sub date"></div>
-      </div>
-      <div class="glass weather-card">
-        <div id="w-icon" class="w-icon">·</div>
-        <div class="w-main">
-          <div id="w-temp" class="neon w-temp">--°</div>
-          <div id="w-desc" class="sub">Loading weather…</div>
+      <div class="clock-card">
+        <div class="clock-top">
+          <div class="clock-weather">
+            <span id="w-icon" class="w-icon">·</span>
+            <span id="w-temp" class="w-temp">--°</span>
+            <span id="w-desc" class="w-desc">Loading weather…</span>
+          </div>
+          <div id="w-range" class="w-range"></div>
         </div>
-        <div id="w-range" class="sub w-range"></div>
+        <div class="clock-time">
+          <div id="time" class="time">--:--</div>
+          <div id="ampm" class="ampm"></div>
+        </div>
+        <div class="seconds"><div id="sec-bar"></div></div>
+        <div class="clock-bottom">
+          <div id="date" class="date"></div>
+          <div id="glance" class="glance"></div>
+        </div>
       </div>
     </section>
 
@@ -41,7 +51,11 @@
         <button id="sp-login-btn" class="btn">Connect Spotify</button>
       </div>
       <div id="sp-player" class="player hidden">
-        <img id="sp-cover" class="cover" alt="">
+        <div class="cover-wrap">
+          <div class="cover-halo"></div>
+          <div class="sparks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <img id="sp-cover" class="cover" alt="">
+        </div>
         <div class="glass track-card">
           <div class="eq"><i></i><i></i><i></i><i></i></div>
           <div id="sp-title" class="neon title">Nothing playing</div>
@@ -82,17 +96,16 @@
     <section class="screen" id="screen-f1">
       <div id="f1-photo" class="f1-photo"></div>
       <div class="f1-scrim"></div>
-      <div class="glass f1-main">
-        <div id="f1-gp" class="neon f1-gp">Formula 1</div>
-        <div id="f1-circuit" class="sub f1-circuit"></div>
-        <div class="f1-next">
-          <div id="f1-label" class="label">Loading calendar…</div>
-          <div id="f1-time" class="neon f1-time">--:--:--</div>
-          <div id="f1-when" class="sub f1-when"></div>
-        </div>
+      <div class="f1-main">
+        <div id="f1-circuit" class="f1-pill"></div>
+        <div id="f1-gp" class="f1-gp">Formula 1</div>
+        <div id="f1-label" class="f1-label">Loading calendar…</div>
+        <div id="f1-time" class="f1-time">--:--:--</div>
+        <div id="f1-when" class="f1-when"></div>
+        <div class="f1-progress"><div id="f1-bar"></div></div>
       </div>
-      <div class="glass f1-side">
-        <div class="label">Weekend</div>
+      <div class="f1-side">
+        <div class="f1-side-title">This weekend</div>
         <ul id="f1-sched" class="f1-sched"></ul>
       </div>
     </section>

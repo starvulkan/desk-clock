@@ -33,12 +33,22 @@ updateDots();
 function tick() {
   const now = new Date();
   let hours = now.getHours();
+  const ampm = hours >= 12 ? "PM" : "AM";
   if (!CONFIG.use24h) hours = hours % 12 || 12;
-  const minutes = String(now.getMinutes()).padStart(2, "0");
-  $("time").textContent = String(hours).padStart(2, "0") + ":" + minutes;
+  const h = CONFIG.use24h ? String(hours).padStart(2, "0") : String(hours);
+  const m = String(now.getMinutes()).padStart(2, "0");
+  const s = now.getSeconds();
+
+  $("time").innerHTML = `${h}<span class="colon${s % 2 ? " dim" : ""}">:</span>${m}`;
+  $("ampm").textContent = CONFIG.use24h ? "" : ampm;
   $("date").textContent = now.toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric"
   });
+
+  // Seconds bar: grows across the minute, snaps back at :00
+  const bar = $("sec-bar");
+  bar.style.transition = s === 0 ? "none" : "width 1s linear";
+  bar.style.width = (s / 59) * 100 + "%";
 }
 tick();
 setInterval(tick, 1000);

@@ -144,6 +144,9 @@ async function poll() {
     sp.duration = data.item ? data.item.duration_ms : 0;
     sp.polledAt = Date.now();
     setPlaying(!!data.is_playing);
+    $("glance").textContent = data.is_playing && data.item
+      ? "♪ " + data.item.name + (data.item.artists ? " — " + data.item.artists[0].name : "")
+      : "";
     if (sp.playing && !wasPlaying && SP.autoSwitch) goTo(1);
     wasPlaying = sp.playing;
   } catch (err) {

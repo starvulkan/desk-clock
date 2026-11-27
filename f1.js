@@ -4,8 +4,6 @@ const F1_HOUR = 60 * 60 * 1000;
 const F1_DAY = 24 * F1_HOUR;
 const F1_PAD = 12 * F1_HOUR;          // padding around bundled calendar weekends
 const F1_LIVE_PAD = 2 * F1_HOUR;      // padding around OpenF1-derived weekends
-const F1_LEAD = 5 * 60 * 1000;        // "live" window opens 5 min before a session
-const F1_LAG = 90 * 60 * 1000;        // and can run 90 min past its planned end
 const F1_SESSIONS_TTL = 30 * F1_DAY;
 const F1_CALENDAR_TTL = 60 * F1_DAY;
 
@@ -183,20 +181,15 @@ async function f1Refresh(year) {
   }
 }
 
-// ---------- What to show (same rules as P1xp's targetFrom) ----------
+// ---------- What to show ----------
+// Live only between a session's scheduled start and end. The moment it ends,
+// we count down to the next one. This only uses the schedule, so it works the
+// same whether OpenF1 answers or blocks us.
 function f1Target(now) {
   const rows = f1Sessions;
 
-  const exact = rows.find((s) => now >= s.start && now <= s.end);
-  if (exact) return { kind: "live", session: exact, at: exact.start, slack: false };
-
-  let loose = null;
-  rows.forEach((s, i) => {
-    const after = rows[i + 1];
-    const until = Math.min(s.end + F1_LAG, after ? after.start - F1_LEAD : Infinity);
-    if (now >= s.start - F1_LEAD && now <= until) loose = s;
-  });
-  if (loose) return { kind: "live", session: loose, at: loose.start, slack: true };
+  const live = rows.find((s) => now >= s.start && now <= s.end);
+  if (live) return { kind: "live", session: live, at: live.start };
 
   const next = rows.find((s) => s.start > now);
   if (next) return { kind: "session", session: next, at: next.start };
@@ -227,6 +220,12 @@ function f1Elapsed(start, now) {
 function f1LocalTime(ms) {
   return new Date(ms).toLocaleString("en-US", {
     weekday: "short", hour: "2-digit", minute: "2-digit", hour12: !CONFIG.use24h
+  });
+}
+
+function f1Clock(ms) {
+  return new Date(ms).toLocaleTimeString("en-US", {
+    hour: "2-digit", minute: "2-digit", hour12: !CONFIG.use24h
   });
 }
 
@@ -292,7 +291,7 @@ function renderF1Countdown() {
   const now = Date.now();
   const pick = f1Target(now);
   const time = $("f1-time");
-  let running = false;
+  const running = pick.kind === "live";
 
   if (pick.kind === "none") {
     $("f1-label").textContent = "Season finished. See ya next year!";
@@ -303,20 +302,15 @@ function renderF1Countdown() {
     $("f1-label").textContent = started ? "Race weekend" : "Next race weekend";
     time.textContent = started ? "--:--:--" : f1Countdown(pick.at, now);
     $("f1-when").textContent = f1Day(pick.at) + " – " + f1Day(Date.parse(pick.weekend.end + "T12:00:00Z"));
-  } else if (pick.kind === "live" && pick.slack && now > pick.session.end) {
-    // No live feed on the clock, so once the planned end passes we call it finished
-    const next = f1Sessions.find((s) => s.start > now);
-    $("f1-label").textContent = pick.session.short + " ┃ just finished";
-    time.textContent = "--:--:--";
-    $("f1-when").textContent = next ? "Next: " + next.short + " · " + f1LocalTime(next.start) : "";
+  } else if (running) {
+    const s = pick.session;
+    $("f1-label").textContent = s.short + " is live";
+    time.textContent = f1Elapsed(s.start, now);
+    $("f1-when").textContent = "Scheduled to end " + f1Clock(s.end);
+    $("f1-bar").style.width = Math.min(100, ((now - s.start) / (s.end - s.start)) * 100) + "%";
   } else {
-    const live = pick.kind === "live";
-    const short = pick.session.short;
-    running = live && !pick.slack;
-    $("f1-label").textContent = !live ? "Next up: " + short
-    : running ? short + " is live" : short + " ┃ waiting for the session";
-    time.textContent = !live ? f1Countdown(pick.at, now)
-    : running ? f1Elapsed(pick.session.start, now) : "--:--:--";
+    $("f1-label").textContent = "Next up: " + pick.session.short;
+    time.textContent = f1Countdown(pick.at, now);
     $("f1-when").textContent = f1LocalTime(pick.at);
   }
 
