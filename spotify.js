@@ -7,6 +7,21 @@ const ICON_PAUSE = "M6 5h4v14H6zM14 5h4v14h-4z";
 const sp = { playing: false, progress: 0, duration: 0, polledAt: 0, trackId: null };
 let wasPlaying = false;
 
+// "What Lovers Do (feat. SZA)" -> "What Lovers Do" (featured artists already show in the artist line)
+function spCleanTitle(name) {
+  const clean = name
+    .replace(/\s*[(\[](feat\.?|ft\.?|with)\s[^)\]]*[)\]]/gi, "")
+    .replace(/\s+-\s+.*\b(remaster(ed)?|version|edit|mix|live)\b.*$/i, "")
+    .trim();
+  return clean || name;
+}
+
+// 83000 ms -> "1:23"
+function spTime(ms) {
+  const total = Math.floor((ms || 0) / 1000);
+  return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+}
+
 // ---------- Logging in ----------
 function randomString(length) {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -102,6 +117,7 @@ function showTrack(item) {
   if (!item) {
     sp.trackId = null;
     $("sp-title").textContent = "Nothing playing";
+    $("sp-title").className = "sp-title";
     $("sp-artist").textContent = "";
     $("sp-cover").style.opacity = 0;
     screen.classList.remove("has-cover");
@@ -110,7 +126,9 @@ function showTrack(item) {
   if (item.id === sp.trackId) return;
   sp.trackId = item.id;
   const images = (item.album && item.album.images) || item.images || [];
-  $("sp-title").textContent = item.name;
+  const title = spCleanTitle(item.name);
+  $("sp-title").textContent = title;
+  $("sp-title").className = "sp-title" + (title.length > 34 ? " xlong" : title.length > 20 ? " long" : "");
   $("sp-artist").textContent = item.artists
     ? item.artists.map((a) => a.name).join(", ")
     : (item.show ? item.show.name : "");
@@ -142,10 +160,11 @@ async function poll() {
     showTrack(data.item || null);
     sp.progress = data.progress_ms || 0;
     sp.duration = data.item ? data.item.duration_ms : 0;
+    $("sp-duration").textContent = spTime(sp.duration);
     sp.polledAt = Date.now();
     setPlaying(!!data.is_playing);
     $("glance").textContent = data.is_playing && data.item
-      ? "♪ " + data.item.name + (data.item.artists ? " — " + data.item.artists[0].name : "")
+      ? "♪ " + spCleanTitle(data.item.name) + (data.item.artists ? " — " + data.item.artists[0].name : "")
       : "";
     if (sp.playing && !wasPlaying && SP.autoSwitch) goTo(1);
     wasPlaying = sp.playing;
@@ -157,8 +176,9 @@ async function poll() {
 // Smooth progress bar between polls
 setInterval(() => {
   const elapsed = sp.playing ? Date.now() - sp.polledAt : 0;
-  const percent = sp.duration ? Math.min(100, ((sp.progress + elapsed) / sp.duration) * 100) : 0;
-  $("sp-bar").style.width = percent + "%";
+  const position = Math.min(sp.duration, sp.progress + elapsed);
+  $("sp-bar").style.width = (sp.duration ? (position / sp.duration) * 100 : 0) + "%";
+  $("sp-elapsed").textContent = spTime(position);
 }, 250);
 
 // ---------- Controls (need Spotify Premium) ----------

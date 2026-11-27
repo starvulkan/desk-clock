@@ -119,13 +119,13 @@ html, body {
 }
 
 /* ============ Screen 1: clock ============ */
-#screen-clock { padding: 4vh 4vw 8vh; }
+#screen-clock { padding: 3.5vh 2.5vw 7vh; }
 
 .clock-card {
   position: relative;
   width: 100%;
   height: 100%;
-  padding: 3vh 3vw;
+  padding: 3vh 2.5vw;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -194,18 +194,23 @@ html, body {
 .ampm:empty { display: none; }
 
 .seconds {
-  width: 50%;
-  height: 4px;
-  margin: 0 auto 2.5vh;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
+  width: 62%;
+  margin: 1.5vh auto 4vh;
+  filter: drop-shadow(0 0 6px var(--c3));
+}
+.sec-track {
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
+  /* cut the bar into 12 segments, one for every 5 seconds */
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0, #000 calc(8.3333% - 3px), transparent calc(8.3333% - 3px), transparent 8.3333%);
+  mask-image: repeating-linear-gradient(90deg, #000 0, #000 calc(8.3333% - 3px), transparent calc(8.3333% - 3px), transparent 8.3333%);
 }
 #sec-bar {
   height: 100%;
   width: 0;
   background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3));
-  box-shadow: 0 0 8px var(--c3);
 }
 
 .date { font-size: 4.4vh; font-weight: 600; }
@@ -229,7 +234,7 @@ html, body {
   inset: -10%;
   background-size: cover;
   background-position: center;
-  filter: blur(40px) saturate(160%) brightness(0.7);
+  filter: blur(40px) saturate(160%) brightness(0.45);
   opacity: 0;
   transition: opacity 1.2s ease;
 }
@@ -278,22 +283,52 @@ html, body {
   50% { transform: scale(1.025); box-shadow: 0 0 35px var(--c3), 0 0 80px var(--c1); }
 }
 
-.track-card { flex: 1; min-width: 0; padding: 4vh 3vw; }
-.title {
-  font-size: 7vh;
-  line-height: 1.1;
+.track-card {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 3.5vh 2.5vw;
+  border-radius: 24px;
+  background: rgba(8, 6, 22, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+.sp-title {
+  font-family: var(--display);
+  font-size: 5.6vh;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 0 14px var(--c2);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
-.artist {
-  font-size: 4vh;
-  margin-top: 1vh;
+.sp-title.long { font-size: 4.6vh; }
+.sp-title.xlong { font-size: 3.8vh; }
+.sp-artist {
+  margin-top: 1.2vh;
+  font-size: 3.6vh;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.8);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.sp-times {
+  display: flex;
+  justify-content: space-between;
+  margin: -2vh 0 2.5vh;
+  font-size: 2.6vh;
+  color: rgba(255, 255, 255, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+.track-card .controls { justify-content: center; }
+.lite .track-card { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8, 6, 22, 0.8); }
 
 .progress {
   height: 6px;
@@ -340,8 +375,8 @@ html, body {
 /* Album cover effects: spinning neon halo + rising sparks while playing */
 .cover-wrap {
   position: relative;
-  width: 66vh;
-  height: 66vh;
+  width: 60vh;
+  height: 60vh;
   flex-shrink: 0;
 }
 .cover-wrap .cover { position: relative; z-index: 1; width: 100%; height: 100%; }
@@ -392,20 +427,63 @@ html, body {
 .hack-card {
   width: 100%;
   height: 100%;
-  padding: 4vh 4vw;
+  padding: 4vh 3vw;
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+}
+
+/* Daily goal ring */
+.hk-ring {
+  position: relative;
+  width: 38%;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  max-height: 100%;
+}
+.hk-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.hk-ring circle { fill: none; stroke-width: 8; }
+.hk-ring-track { stroke: rgba(255, 255, 255, 0.1); }
+.hk-ring-fill {
+  stroke: url(#hk-grad);
+  stroke-linecap: round;
+  stroke-dasharray: 263.9;
+  stroke-dashoffset: 263.9;
+  filter: drop-shadow(0 0 4px var(--c2));
+  transition: stroke-dashoffset 1.2s ease;
+}
+.hk-ring-text {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
-.hk-head { display: flex; justify-content: space-between; align-items: baseline; }
-.hk-total { font-family: var(--display); font-weight: 400; font-size: 14vh; line-height: 1.1; margin: 1vh 0 2vh; }
-.hk-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; }
-.list { list-style: none; margin-top: 1.5vh; }
-.list li { margin-bottom: 1.6vh; }
-.row { display: flex; justify-content: space-between; gap: 1vw; font-size: 3.4vh; }
+.hk-percent {
+  font-family: var(--display);
+  font-size: 8vh;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow: 0 0 14px var(--c2);
+}
+.hk-goal { margin-top: 1vh; font-size: 2.6vh; color: var(--muted); }
+
+/* Totals and lists */
+.hk-info { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+.hk-head { display: flex; justify-content: space-between; align-items: center; }
+.hk-total { font-family: var(--display); font-weight: 400; font-size: 12vh; line-height: 1.15; margin: 0.5vh 0 1vh; }
+.hk-week { font-size: 3vh; color: var(--muted); }
+.hk-week .label { font-size: 2.4vh; margin-right: 1vw; }
+#hk-week { color: var(--text); font-weight: 600; }
+.hk-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2.5vw; margin-top: 4.5vh; }
+.list { list-style: none; margin-top: 1.8vh; }
+.list li { margin-bottom: 3vh; }
+.row { display: flex; justify-content: space-between; gap: 1vw; font-size: 3.3vh; }
 .row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar {
-  height: 5px;
-  margin-top: 0.6vh;
+  height: 6px;
+  margin-top: 1vh;
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
@@ -416,6 +494,40 @@ html, body {
   background: linear-gradient(90deg, var(--c1), var(--c3));
   box-shadow: 0 0 8px var(--c2);
 }
+/* Empty day: a note plus faint shimmering placeholder bars */
+.list .empty { font-size: 2.8vh; color: var(--muted); }
+.list .ghost .bar i {
+  width: 60%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  box-shadow: none;
+  animation: ghost 2.4s ease-in-out infinite;
+}
+.list .ghost:nth-child(3) .bar i { width: 40%; animation-delay: -1.2s; }
+@keyframes ghost { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+.hk-status { font-size: 2.2vh; color: var(--muted); text-align: right; }
+
+/* ============ Mini clock on the other screens ============ */
+.mini-clock {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.mini-clock.float {
+  position: absolute;
+  z-index: 3;
+  top: 4vh;
+  right: 4vw;
+  padding: 0.8vh 1.6vw;
+  border-radius: 999px;
+  font-size: 2.6vh;
+  background: rgba(5, 4, 13, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.mini-clock.inline { font-size: 3vh; color: var(--text); text-shadow: 0 0 8px var(--c2); }
+.lite .mini-clock.float { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(5, 4, 13, 0.6); }
 
 /* ============ Page dots ============ */
 .dots {

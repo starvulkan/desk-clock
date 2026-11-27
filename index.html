@@ -34,7 +34,7 @@
           <div id="time" class="time">--:--</div>
           <div id="ampm" class="ampm"></div>
         </div>
-        <div class="seconds"><div id="sec-bar"></div></div>
+        <div class="seconds"><div class="sec-track"><div id="sec-bar"></div></div></div>
         <div class="clock-bottom">
           <div id="date" class="date"></div>
           <div id="glance" class="glance"></div>
@@ -45,6 +45,7 @@
     <!-- Screen 2: Spotify -->
     <section class="screen" id="screen-spotify">
       <div id="sp-bg" class="sp-bg"></div>
+      <div class="mini-clock float"></div>
       <div id="sp-login" class="glass login-card">
         <div class="neon w-temp">Spotify</div>
         <div id="sp-msg" class="sub">Connect your account to show what's playing.</div>
@@ -56,11 +57,12 @@
           <div class="sparks"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <img id="sp-cover" class="cover" alt="">
         </div>
-        <div class="glass track-card">
+        <div class="track-card">
           <div class="eq"><i></i><i></i><i></i><i></i></div>
-          <div id="sp-title" class="neon title">Nothing playing</div>
-          <div id="sp-artist" class="sub artist"></div>
+          <div id="sp-title" class="sp-title">Nothing playing</div>
+          <div id="sp-artist" class="sp-artist"></div>
           <div class="progress"><div id="sp-bar"></div></div>
+          <div class="sp-times"><span id="sp-elapsed">0:00</span><span id="sp-duration">0:00</span></div>
           <div class="controls">
             <button id="sp-prev" class="ctl"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12L18 6v12z"/></svg></button>
             <button id="sp-play" class="ctl main"><svg viewBox="0 0 24 24"><path id="sp-play-icon" d="M8 5v14l11-7z"/></svg></button>
@@ -73,20 +75,41 @@
     <!-- Screen 3: Hackatime -->
     <section class="screen" id="screen-hack">
       <div class="glass hack-card">
-        <div class="hk-head">
-          <div class="label">Coded today</div>
-          <div id="hk-status" class="sub small">Loading…</div>
+        <div class="hk-ring">
+          <svg viewBox="0 0 100 100">
+            <defs>
+              <linearGradient id="hk-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" style="stop-color: var(--c1)"/>
+                <stop offset="50%" style="stop-color: var(--c2)"/>
+                <stop offset="100%" style="stop-color: var(--c3)"/>
+              </linearGradient>
+            </defs>
+            <circle class="hk-ring-track" cx="50" cy="50" r="42"/>
+            <circle id="hk-ring-fill" class="hk-ring-fill" cx="50" cy="50" r="42"/>
+          </svg>
+          <div class="hk-ring-text">
+            <div id="hk-percent" class="hk-percent">0%</div>
+            <div id="hk-goal" class="hk-goal">of 2h goal</div>
+          </div>
         </div>
-        <div id="hk-total" class="neon hk-total">0m</div>
-        <div class="hk-cols">
-          <div>
-            <div class="label">Projects</div>
-            <ul id="hk-projects" class="list"></ul>
+        <div class="hk-info">
+          <div class="hk-head">
+            <div class="label">Coded today</div>
+            <div class="mini-clock inline"></div>
           </div>
-          <div>
-            <div class="label">Languages</div>
-            <ul id="hk-langs" class="list"></ul>
+          <div id="hk-total" class="neon hk-total">0m</div>
+          <div class="hk-week"><span class="label">This week</span><span id="hk-week">--</span></div>
+          <div class="hk-cols">
+            <div>
+              <div class="label">Projects</div>
+              <ul id="hk-projects" class="list"></ul>
+            </div>
+            <div>
+              <div class="label">Languages</div>
+              <ul id="hk-langs" class="list"></ul>
+            </div>
           </div>
+          <div id="hk-status" class="hk-status">Loading…</div>
         </div>
       </div>
     </section>
@@ -96,6 +119,7 @@
     <section class="screen" id="screen-f1">
       <div id="f1-photo" class="f1-photo"></div>
       <div class="f1-scrim"></div>
+      <div class="mini-clock float"></div>
       <div class="f1-main">
         <div id="f1-circuit" class="f1-pill"></div>
         <div id="f1-gp" class="f1-gp">Formula 1</div>

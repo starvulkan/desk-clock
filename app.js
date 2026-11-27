@@ -45,13 +45,36 @@ function tick() {
     weekday: "long", month: "long", day: "numeric"
   });
 
-  // Seconds bar: grows across the minute, snaps back at :00
+  // Small clock on the other screens
+  const mini = CONFIG.use24h ? `${h}:${m}` : `${h}:${m} ${ampm}`;
+  document.querySelectorAll(".mini-clock").forEach((el) => { el.textContent = mini; });
+
+  // Seconds bar: fills across the minute, snaps back at :00
   const bar = $("sec-bar");
   bar.style.transition = s === 0 ? "none" : "width 1s linear";
   bar.style.width = (s / 59) * 100 + "%";
 }
+
+// Make the time as big as the card allows: size it so the widest time ("00:00") just fits
+function fitClock() {
+  const box = document.querySelector(".clock-time");
+  const probe = document.createElement("span");
+  probe.className = "time";
+  probe.style.cssText = "position:absolute;visibility:hidden;font-size:100px;white-space:nowrap";
+  probe.textContent = "00:00";
+  box.appendChild(probe);
+  const widthPerPx = probe.offsetWidth / 100;
+  probe.remove();
+  const room = box.clientWidth - $("ampm").offsetWidth - 10;
+  const size = Math.min(room / widthPerPx, box.clientHeight * 0.95);
+  $("time").style.fontSize = Math.floor(size) + "px";
+}
+
 tick();
 setInterval(tick, 1000);
+fitClock();
+if (document.fonts) document.fonts.ready.then(fitClock);
+window.addEventListener("resize", fitClock);
 
 // ============ Weather (Open-Meteo: free, no API key) ============
 function weatherInfo(code, isDay) {

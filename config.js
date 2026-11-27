@@ -25,7 +25,8 @@ const CONFIG = {
   hackatime: {
     username: "3dw97d",
     refreshMin: 5,
-    maxItems: 5
+    maxItems: 3,
+    goalMin: 120         // daily coding goal (in minutes) for the ring
   },
 
   f1: {
