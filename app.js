@@ -1,0 +1,82 @@
+// ============ Helpers ============
+const $ = (id) => document.getElementById(id);
+
+// ============ Theme (colors from config.js) ============
+const rootStyle = document.documentElement.style;
+rootStyle.setProperty("--c1", CONFIG.colors.c1);
+rootStyle.setProperty("--c2", CONFIG.colors.c2);
+rootStyle.setProperty("--c3", CONFIG.colors.c3);
+if (CONFIG.lite) document.body.classList.add("lite");
+
+// ============ Swipeable screens + dots ============
+const screens = $("screens");
+const dots = document.querySelectorAll(".dots span");
+
+function currentScreen() {
+  return Math.round(screens.scrollLeft / screens.clientWidth);
+}
+
+function goTo(index) {
+  screens.scrollTo({ left: index * screens.clientWidth, behavior: "smooth" });
+}
+
+function updateDots() {
+  const active = currentScreen();
+  dots.forEach((dot, n) => dot.classList.toggle("on", n === active));
+}
+
+screens.addEventListener("scroll", updateDots, { passive: true });
+dots.forEach((dot, n) => dot.addEventListener("click", () => goTo(n)));
+updateDots();
+
+// ============ Clock + date ============
+function tick() {
+  const now = new Date();
+  let hours = now.getHours();
+  if (!CONFIG.use24h) hours = hours % 12 || 12;
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  $("time").textContent = String(hours).padStart(2, "0") + ":" + minutes;
+  $("date").textContent = now.toLocaleDateString("en-US", {
+    weekday: "long", month: "long", day: "numeric"
+  });
+}
+tick();
+setInterval(tick, 1000);
+
+// ============ Weather (Open-Meteo: free, no API key) ============
+function weatherInfo(code, isDay) {
+  if (code === 0) return [isDay ? "☀️" : "🌙", "Clear"];
+  if (code <= 2) return [isDay ? "🌤️" : "☁️", "Partly cloudy"];
+  if (code === 3) return ["☁️", "Overcast"];
+  if (code <= 48) return ["🌫️", "Fog"];
+  if (code <= 57) return ["🌦️", "Drizzle"];
+  if (code <= 67) return ["🌧️", "Rain"];
+  if (code <= 77) return ["❄️", "Snow"];
+  if (code <= 82) return ["🌧️", "Showers"];
+  if (code <= 86) return ["🌨️", "Snow showers"];
+  return ["⛈️", "Thunderstorm"];
+}
+
+async function loadWeather() {
+  const w = CONFIG.weather;
+  const url = "https://api.open-meteo.com/v1/forecast" +
+    `?latitude=${w.lat}&longitude=${w.lon}` +
+    "&current=temperature_2m,weather_code,is_day" +
+    "&daily=temperature_2m_max,temperature_2m_min" +
+    `&temperature_unit=${w.unit}&timezone=auto`;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    const [icon, desc] = weatherInfo(data.current.weather_code, data.current.is_day);
+    $("w-icon").textContent = icon;
+    $("w-temp").textContent = Math.round(data.current.temperature_2m) + "°";
+    $("w-desc").textContent = desc;
+    $("w-range").textContent =
+      "↑ " + Math.round(data.daily.temperature_2m_max[0]) + "°   ↓ " +
+      Math.round(data.daily.temperature_2m_min[0]) + "°";
+  } catch (err) {
+    $("w-desc").textContent = "Weather unavailable";
+  }
+}
+loadWeather();
+setInterval(loadWeather, CONFIG.weather.refreshMin * 60 * 1000);

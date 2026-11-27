@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Desk Clock</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="f1.css">
+</head>
+<body>
+  <!-- Animated neon background -->
+  <div class="bg">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <main id="screens">
+    <!-- Screen 1: clock, date and weather -->
+    <section class="screen" id="screen-clock">
+      <div class="glass clock-card">
+        <div id="time" class="neon time">--:--</div>
+        <div id="date" class="sub date"></div>
+      </div>
+      <div class="glass weather-card">
+        <div id="w-icon" class="w-icon">·</div>
+        <div class="w-main">
+          <div id="w-temp" class="neon w-temp">--°</div>
+          <div id="w-desc" class="sub">Loading weather…</div>
+        </div>
+        <div id="w-range" class="sub w-range"></div>
+      </div>
+    </section>
+
+    <!-- Screen 2: Spotify -->
+    <section class="screen" id="screen-spotify">
+      <div id="sp-bg" class="sp-bg"></div>
+      <div id="sp-login" class="glass login-card">
+        <div class="neon w-temp">Spotify</div>
+        <div id="sp-msg" class="sub">Connect your account to show what's playing.</div>
+        <button id="sp-login-btn" class="btn">Connect Spotify</button>
+      </div>
+      <div id="sp-player" class="player hidden">
+        <img id="sp-cover" class="cover" alt="">
+        <div class="glass track-card">
+          <div class="eq"><i></i><i></i><i></i><i></i></div>
+          <div id="sp-title" class="neon title">Nothing playing</div>
+          <div id="sp-artist" class="sub artist"></div>
+          <div class="progress"><div id="sp-bar"></div></div>
+          <div class="controls">
+            <button id="sp-prev" class="ctl"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12L18 6v12z"/></svg></button>
+            <button id="sp-play" class="ctl main"><svg viewBox="0 0 24 24"><path id="sp-play-icon" d="M8 5v14l11-7z"/></svg></button>
+            <button id="sp-next" class="ctl"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 3: Hackatime -->
+    <section class="screen" id="screen-hack">
+      <div class="glass hack-card">
+        <div class="hk-head">
+          <div class="label">Coded today</div>
+          <div id="hk-status" class="sub small">Loading…</div>
+        </div>
+        <div id="hk-total" class="neon hk-total">0m</div>
+        <div class="hk-cols">
+          <div>
+            <div class="label">Projects</div>
+            <ul id="hk-projects" class="list"></ul>
+          </div>
+          <div>
+            <div class="label">Languages</div>
+            <ul id="hk-langs" class="list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- Screen 4: F1 (P1xp clock edition) -->
+    <section class="screen" id="screen-f1">
+      <div id="f1-photo" class="f1-photo"></div>
+      <div class="f1-scrim"></div>
+      <div class="glass f1-main">
+        <div id="f1-gp" class="neon f1-gp">Formula 1</div>
+        <div id="f1-circuit" class="sub f1-circuit"></div>
+        <div class="f1-next">
+          <div id="f1-label" class="label">Loading calendar…</div>
+          <div id="f1-time" class="neon f1-time">--:--:--</div>
+          <div id="f1-when" class="sub f1-when"></div>
+        </div>
+      </div>
+      <div class="glass f1-side">
+        <div class="label">Weekend</div>
+        <ul id="f1-sched" class="f1-sched"></ul>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Page dots (tap to jump) -->
+  <div class="dots"><span></span><span></span><span></span><span></span></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="spotify.js"></script>
+  <script src="hackatime.js"></script>
+  <script src="f1.js"></script>
+</body>
+</html>

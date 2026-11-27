@@ -1,0 +1,181 @@
+// ============ Spotify (Authorization Code + PKCE: no client secret needed) ============
+const SP = CONFIG.spotify;
+const SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state";
+const ICON_PLAY = "M8 5v14l11-7z";
+const ICON_PAUSE = "M6 5h4v14H6zM14 5h4v14h-4z";
+
+const sp = { playing: false, progress: 0, duration: 0, polledAt: 0, trackId: null };
+let wasPlaying = false;
+
+// ---------- Logging in ----------
+function randomString(length) {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  const values = crypto.getRandomValues(new Uint8Array(length));
+  return Array.from(values, (v) => chars[v % chars.length]).join("");
+}
+
+async function makeChallenge(verifier) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+  return btoa(String.fromCharCode(...new Uint8Array(hash)))
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function login() {
+  const verifier = randomString(64);
+  localStorage.setItem("sp_verifier", verifier);
+  const params = new URLSearchParams({
+    client_id: SP.clientId,
+    response_type: "code",
+    redirect_uri: SP.redirectUri,
+    scope: SCOPES,
+    code_challenge_method: "S256",
+    code_challenge: await makeChallenge(verifier)
+  });
+  location.href = "https://accounts.spotify.com/authorize?" + params;
+}
+
+function saveTokens(data) {
+  localStorage.setItem("sp_access", data.access_token);
+  localStorage.setItem("sp_expires", Date.now() + (data.expires_in - 60) * 1000);
+  if (data.refresh_token) localStorage.setItem("sp_refresh", data.refresh_token);
+}
+
+async function requestToken(body) {
+  const res = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(body)
+  });
+  if (!res.ok) {
+    if (res.status === 400 && body.grant_type === "refresh_token") localStorage.removeItem("sp_refresh");
+    return null;
+  }
+  const data = await res.json();
+  saveTokens(data);
+  return data.access_token;
+}
+
+async function handleRedirect() {
+  const code = new URLSearchParams(location.search).get("code");
+  if (!code) return;
+  await requestToken({
+    client_id: SP.clientId,
+    grant_type: "authorization_code",
+    code: code,
+    redirect_uri: SP.redirectUri,
+    code_verifier: localStorage.getItem("sp_verifier")
+  });
+  history.replaceState(null, "", location.pathname);
+}
+
+async function getToken() {
+  const expires = Number(localStorage.getItem("sp_expires") || 0);
+  if (Date.now() < expires) return localStorage.getItem("sp_access");
+  const refresh = localStorage.getItem("sp_refresh");
+  if (!refresh) return null;
+  return requestToken({ client_id: SP.clientId, grant_type: "refresh_token", refresh_token: refresh });
+}
+
+// ---------- Talking to Spotify ----------
+async function spotify(path, method = "GET") {
+  const token = await getToken();
+  if (!token) return { loggedOut: true };
+  const res = await fetch("https://api.spotify.com/v1" + path, {
+    method: method,
+    headers: { Authorization: "Bearer " + token }
+  });
+  if (res.status === 401) localStorage.removeItem("sp_expires");
+  if (!res.ok) return { error: true };
+  const text = await res.text();
+  try { return text ? JSON.parse(text) : {}; } catch { return {}; }
+}
+
+// ---------- Drawing the player ----------
+function showLogin(message) {
+  $("sp-login").classList.remove("hidden");
+  $("sp-player").classList.add("hidden");
+  if (message) $("sp-msg").textContent = message;
+}
+
+function showTrack(item) {
+  const screen = $("screen-spotify");
+  if (!item) {
+    sp.trackId = null;
+    $("sp-title").textContent = "Nothing playing";
+    $("sp-artist").textContent = "";
+    $("sp-cover").style.opacity = 0;
+    screen.classList.remove("has-cover");
+    return;
+  }
+  if (item.id === sp.trackId) return;
+  sp.trackId = item.id;
+  const images = (item.album && item.album.images) || item.images || [];
+  $("sp-title").textContent = item.name;
+  $("sp-artist").textContent = item.artists
+    ? item.artists.map((a) => a.name).join(", ")
+    : (item.show ? item.show.name : "");
+  if (images.length) {
+    $("sp-cover").src = images[0].url;
+    $("sp-cover").style.opacity = 1;
+    $("sp-bg").style.backgroundImage = `url("${images[0].url}")`;
+    screen.classList.add("has-cover");
+  }
+}
+
+function setPlaying(playing) {
+  sp.playing = playing;
+  $("screen-spotify").classList.toggle("playing", playing);
+  $("sp-play-icon").setAttribute("d", playing ? ICON_PAUSE : ICON_PLAY);
+}
+
+async function poll() {
+  if (SP.clientId.startsWith("PASTE")) {
+    showLogin("Add your Spotify Client ID in config.js");
+    return;
+  }
+  try {
+    const data = await spotify("/me/player/currently-playing?additional_types=episode");
+    if (data.loggedOut) { showLogin(); return; }
+    if (data.error) return;
+    $("sp-login").classList.add("hidden");
+    $("sp-player").classList.remove("hidden");
+    showTrack(data.item || null);
+    sp.progress = data.progress_ms || 0;
+    sp.duration = data.item ? data.item.duration_ms : 0;
+    sp.polledAt = Date.now();
+    setPlaying(!!data.is_playing);
+    if (sp.playing && !wasPlaying && SP.autoSwitch) goTo(1);
+    wasPlaying = sp.playing;
+  } catch (err) {
+    // Network hiccup: just try again on the next poll
+  }
+}
+
+// Smooth progress bar between polls
+setInterval(() => {
+  const elapsed = sp.playing ? Date.now() - sp.polledAt : 0;
+  const percent = sp.duration ? Math.min(100, ((sp.progress + elapsed) / sp.duration) * 100) : 0;
+  $("sp-bar").style.width = percent + "%";
+}, 250);
+
+// ---------- Controls (need Spotify Premium) ----------
+async function command(path, method) {
+  await spotify(path, method);
+  setTimeout(poll, 500);
+}
+
+$("sp-play").addEventListener("click", () => {
+  sp.progress += sp.playing ? Date.now() - sp.polledAt : 0;
+  sp.polledAt = Date.now();
+  setPlaying(!sp.playing);
+  command(sp.playing ? "/me/player/play" : "/me/player/pause", "PUT");
+});
+$("sp-next").addEventListener("click", () => command("/me/player/next", "POST"));
+$("sp-prev").addEventListener("click", () => command("/me/player/previous", "POST"));
+$("sp-login-btn").addEventListener("click", login);
+
+// ---------- Start ----------
+handleRedirect().finally(() => {
+  poll();
+  setInterval(poll, SP.pollSec * 1000);
+});

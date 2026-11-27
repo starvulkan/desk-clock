@@ -1,0 +1,88 @@
+/* ============ Screen 4: F1 (P1xp clock edition) ============ */
+.f1-photo {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+.f1-photo.on { opacity: 1; }
+
+.f1-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(5, 4, 13, 0.75) 0%, rgba(5, 4, 13, 0.3) 60%, rgba(5, 4, 13, 0.6) 100%);
+}
+
+.f1-main {
+  flex: 1.6;
+  min-width: 0;
+  align-self: stretch;
+  padding: 4vh 3.5vw;
+  display: flex;
+  flex-direction: column;
+}
+.f1-gp {
+  font-size: 7vh;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.f1-circuit { font-size: 3.6vh; margin-top: 0.5vh; }
+.f1-next { margin-top: auto; }
+.f1-time {
+  font-size: 13vh;
+  line-height: 1.05;
+  margin: 1vh 0;
+  font-variant-numeric: tabular-nums;
+}
+.f1-when { font-size: 3.6vh; }
+
+/* Pulsing dot next to the label while a session is live */
+#screen-f1.live #f1-label::before {
+  content: "";
+  display: inline-block;
+  width: 1.6vh;
+  height: 1.6vh;
+  margin-right: 1vw;
+  border-radius: 50%;
+  background: var(--c3);
+  box-shadow: 0 0 10px var(--c3);
+  animation: f1pulse 1.2s ease-in-out infinite;
+}
+@keyframes f1pulse { 50% { opacity: 0.3; transform: scale(0.75); } }
+
+.f1-side {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  padding: 4vh 2.5vw;
+  display: flex;
+  flex-direction: column;
+}
+.f1-sched {
+  list-style: none;
+  flex: 1;
+  margin-top: 1.5vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
+.f1-sched li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1vw;
+  padding: 0.8vh 0;
+  font-size: 3.3vh;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.f1-sched li:last-child { border-bottom: none; }
+.f1-sched .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.f1-sched li[data-state="finished"] { opacity: 0.4; }
+.f1-sched li[data-state="live"] .name {
+  font-weight: 700;
+  color: var(--c3);
+  text-shadow: 0 0 8px var(--c3);
+}
