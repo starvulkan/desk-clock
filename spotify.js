@@ -55,6 +55,8 @@ function saveTokens(data) {
   if (data.refresh_token) localStorage.setItem("sp_refresh", data.refresh_token);
 }
 
+let spRefreshing = null; // the refresh in progress, shared so two polls never refresh at once
+
 async function requestToken(body) {
   const res = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
@@ -62,7 +64,12 @@ async function requestToken(body) {
     body: new URLSearchParams(body)
   });
   if (!res.ok) {
-    if (res.status === 400 && body.grant_type === "refresh_token") localStorage.removeItem("sp_refresh");
+    // Only forget the refresh token if Spotify says it's dead AND no newer one was saved meanwhile
+    if (res.status === 400 && body.grant_type === "refresh_token" &&
+        localStorage.getItem("sp_refresh") === body.refresh_token) {
+      const err = await res.json().catch(() => ({}));
+      if (err.error === "invalid_grant") localStorage.removeItem("sp_refresh");
+    }
     return null;
   }
   const data = await res.json();
@@ -83,24 +90,37 @@ async function handleRedirect() {
   history.replaceState(null, "", location.pathname);
 }
 
+function refreshToken() {
+  const refresh = localStorage.getItem("sp_refresh");
+  if (!refresh) return Promise.resolve(null);
+  if (!spRefreshing) {
+    spRefreshing = requestToken({ client_id: SP.clientId, grant_type: "refresh_token", refresh_token: refresh })
+      .finally(() => { spRefreshing = null; });
+  }
+  return spRefreshing;
+}
+
 async function getToken() {
   const expires = Number(localStorage.getItem("sp_expires") || 0);
   if (Date.now() < expires) return localStorage.getItem("sp_access");
-  const refresh = localStorage.getItem("sp_refresh");
-  if (!refresh) return null;
-  return requestToken({ client_id: SP.clientId, grant_type: "refresh_token", refresh_token: refresh });
+  return refreshToken();
 }
 
 // ---------- Talking to Spotify ----------
-async function spotify(path, method = "GET") {
+async function spotify(path, method = "GET", retried = false) {
   const token = await getToken();
-  if (!token) return { loggedOut: true };
+  // No token: only "logged out" if there's no refresh token left; otherwise it's a hiccup
+  if (!token) return localStorage.getItem("sp_refresh") ? { error: "no token" } : { loggedOut: true };
   const res = await fetch("https://api.spotify.com/v1" + path, {
     method: method,
     headers: { Authorization: "Bearer " + token }
   });
-  if (res.status === 401) localStorage.removeItem("sp_expires");
-  if (!res.ok) return { error: true };
+  if (res.status === 401 && !retried) {
+    // Token rejected early: get a fresh one and try once more
+    localStorage.removeItem("sp_expires");
+    return spotify(path, method, true);
+  }
+  if (!res.ok) return { error: res.status };
   const text = await res.text();
   try { return text ? JSON.parse(text) : {}; } catch { return {}; }
 }
@@ -154,7 +174,10 @@ async function poll() {
   try {
     const data = await spotify("/me/player/currently-playing?additional_types=episode");
     if (data.loggedOut) { showLogin(); return; }
-    if (data.error) return;
+    if (data.error) {
+      if (!sp.trackId) $("sp-artist").textContent = "Can't reach Spotify (" + data.error + ") · retrying";
+      return;
+    }
     $("sp-login").classList.add("hidden");
     $("sp-player").classList.remove("hidden");
     showTrack(data.item || null);
@@ -169,7 +192,8 @@ async function poll() {
     if (sp.playing && !wasPlaying && SP.autoSwitch) goTo(1);
     wasPlaying = sp.playing;
   } catch (err) {
-    // Network hiccup: just try again on the next poll
+    // Network hiccup: show it, and try again on the next poll
+    if (!sp.trackId) $("sp-artist").textContent = "Offline · retrying";
   }
 }
 
