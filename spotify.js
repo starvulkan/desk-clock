@@ -169,6 +169,7 @@ function showTrack(item) {
   }
   if (item.id === sp.trackId) return;
   sp.trackId = item.id;
+  $("sp-artist").classList.remove("status");
   const images = (item.album && item.album.images) || item.images || [];
   const title = spCleanTitle(item.name);
   $("sp-title").textContent = title;
@@ -188,6 +189,12 @@ function setPlaying(playing) {
   sp.playing = playing;
   $("screen-spotify").classList.toggle("playing", playing);
   $("sp-play-icon").setAttribute("d", playing ? ICON_PAUSE : ICON_PLAY);
+}
+
+// Status messages use the artist line, but may wrap onto two lines so nothing gets cut off
+function spStatus(text) {
+  $("sp-artist").textContent = text;
+  $("sp-artist").classList.add("status");
 }
 
 let spPausedUntil = 0; // when Spotify rate-limits us, we stay quiet until this time
@@ -221,12 +228,12 @@ async function poll() {
       if (!data.retryAfter) spBackoff = Math.min(spBackoff * 2, 1800);
       showTrack(null);
       setPlaying(false);
-      $("sp-artist").textContent = "Spotify asked us to slow down · back at " + until;
+      spStatus("Spotify rate limit · retrying at " + until);
       $("glance").textContent = "";
       return;
     }
     if (data.error) {
-      if (!sp.trackId) $("sp-artist").textContent = "Can't reach Spotify (" + data.error + ") · retrying";
+      if (!sp.trackId) spStatus("Can't reach Spotify (" + data.error + ") · retrying");
       return;
     }
     spBackoff = 60;
@@ -244,7 +251,7 @@ async function poll() {
     wasPlaying = sp.playing;
   } catch (err) {
     // Network hiccup: show it, and try again on the next poll
-    if (!sp.trackId) $("sp-artist").textContent = "Offline · retrying";
+    if (!sp.trackId) spStatus("Offline · retrying");
   }
 }
 
