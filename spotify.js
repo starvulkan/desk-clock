@@ -1,3 +1,5 @@
+window.addEventListener("error", (e) => console.log("[desk-clock] JS error: " + e.message + " @ " + e.filename + ":" + e.lineno));
+
 // ============ Spotify (Authorization Code + PKCE: no client secret needed) ============
 const SP = CONFIG.spotify;
 const SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state";
@@ -46,6 +48,7 @@ async function login() {
     code_challenge_method: "S256",
     code_challenge: await makeChallenge(verifier)
   });
+  console.log("[desk-clock] login: going to Spotify, will return to " + SP.redirectUri);
   location.href = "https://accounts.spotify.com/authorize?" + params;
 }
 
@@ -69,6 +72,7 @@ async function requestToken(body) {
     const err = await res.json().catch(() => ({}));
     const detail = err.error_description || err.error || "";
     spLastError = "Spotify login failed (" + res.status + (detail ? ": " + detail : "") + ")";
+    console.log("[desk-clock] " + spLastError);
     // Only forget the refresh token if Spotify says it's dead AND no newer one was saved meanwhile
     if (res.status === 400 && body.grant_type === "refresh_token" && err.error === "invalid_grant" &&
         localStorage.getItem("sp_refresh") === body.refresh_token) {
@@ -78,11 +82,13 @@ async function requestToken(body) {
   }
   const data = await res.json();
   spLastError = "";
+  console.log("[desk-clock] token OK (" + body.grant_type + ")");
   saveTokens(data);
   return data.access_token;
 }
 
 async function handleRedirect() {
+  console.log("[desk-clock] page loaded: " + location.href.replace(/code=[^&]+/, "code=(hidden)"));
   const params = new URLSearchParams(location.search);
   const code = params.get("code");
   const error = params.get("error");
@@ -135,7 +141,10 @@ async function spotify(path, method = "GET", retried = false) {
     localStorage.removeItem("sp_expires");
     return spotify(path, method, true);
   }
-  if (!res.ok) return { error: res.status };
+  if (!res.ok) {
+    // 429 = "too many requests": Spotify may say how many seconds to wait in Retry-After
+    return { error: res.status, retryAfter: Number(res.headers.get("Retry-After")) || 0 };
+  }
   const text = await res.text();
   try { return text ? JSON.parse(text) : {}; } catch { return {}; }
 }
@@ -181,20 +190,47 @@ function setPlaying(playing) {
   $("sp-play-icon").setAttribute("d", playing ? ICON_PAUSE : ICON_PLAY);
 }
 
+let spPausedUntil = 0; // when Spotify rate-limits us, we stay quiet until this time
+let spBackoff = 60;     // seconds to wait if Spotify doesn't say how long (doubles each time)
+
+function spPauseFor(seconds) {
+  spPausedUntil = Date.now() + seconds * 1000;
+  const until = new Date(spPausedUntil).toLocaleTimeString("en-US", {
+    hour: "2-digit", minute: "2-digit", hour12: !CONFIG.use24h
+  });
+  console.log("[desk-clock] Spotify rate limit: pausing until " + until);
+  return until;
+}
+
 async function poll() {
   if (SP.clientId.startsWith("PASTE")) {
     showLogin("Add your Spotify Client ID in config.js");
     return;
   }
+  if (Date.now() < spPausedUntil) return; // still waiting out a rate limit
   try {
     const data = await spotify("/me/player/currently-playing?additional_types=episode");
     if (data.loggedOut) { showLogin(); return; }
+
+    // Logged in from here on: always show the player, even when something went wrong
+    $("sp-login").classList.add("hidden");
+    $("sp-player").classList.remove("hidden");
+
+    if (data.error === 429) {
+      const until = spPauseFor(data.retryAfter || spBackoff);
+      if (!data.retryAfter) spBackoff = Math.min(spBackoff * 2, 1800);
+      showTrack(null);
+      setPlaying(false);
+      $("sp-artist").textContent = "Spotify asked us to slow down · back at " + until;
+      $("glance").textContent = "";
+      return;
+    }
     if (data.error) {
       if (!sp.trackId) $("sp-artist").textContent = "Can't reach Spotify (" + data.error + ") · retrying";
       return;
     }
-    $("sp-login").classList.add("hidden");
-    $("sp-player").classList.remove("hidden");
+    spBackoff = 60;
+
     showTrack(data.item || null);
     sp.progress = data.progress_ms || 0;
     sp.duration = data.item ? data.item.duration_ms : 0;
@@ -222,6 +258,7 @@ setInterval(() => {
 
 // ---------- Controls (need Spotify Premium) ----------
 async function command(path, method) {
+  if (Date.now() < spPausedUntil) return;
   await spotify(path, method);
   setTimeout(poll, 500);
 }
@@ -237,7 +274,15 @@ $("sp-prev").addEventListener("click", () => command("/me/player/previous", "POS
 $("sp-login-btn").addEventListener("click", login);
 
 // ---------- Start ----------
-handleRedirect().finally(() => {
-  poll();
-  setInterval(poll, SP.pollSec * 1000);
-});
+function spNextDelay() {
+  if (Date.now() < spPausedUntil) return spPausedUntil - Date.now() + 1000;
+  const busy = sp.playing || currentScreen() === 1;
+  return (busy ? SP.pollSec : SP.idleSec || 20) * 1000;
+}
+
+async function spLoop() {
+  await poll();
+  setTimeout(spLoop, spNextDelay());
+}
+
+handleRedirect().finally(spLoop);

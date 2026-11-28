@@ -18,7 +18,8 @@ const CONFIG = {
   spotify: {
     clientId: "532b58df2ba049d3a3ff3a2db3e30460",
     redirectUri: "https://starvulkan.github.io/desk-clock/",
-    pollSec: 3,
+    pollSec: 5,          // seconds between checks while playing or on the Spotify screen
+    idleSec: 20,         // seconds between checks otherwise
     autoSwitch: true
   },
 
