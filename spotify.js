@@ -57,6 +57,8 @@ function saveTokens(data) {
 
 let spRefreshing = null; // the refresh in progress, shared so two polls never refresh at once
 
+let spLastError = ""; // last login problem, shown on the Connect screen
+
 async function requestToken(body) {
   const res = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
@@ -64,30 +66,43 @@ async function requestToken(body) {
     body: new URLSearchParams(body)
   });
   if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    const detail = err.error_description || err.error || "";
+    spLastError = "Spotify login failed (" + res.status + (detail ? ": " + detail : "") + ")";
     // Only forget the refresh token if Spotify says it's dead AND no newer one was saved meanwhile
-    if (res.status === 400 && body.grant_type === "refresh_token" &&
+    if (res.status === 400 && body.grant_type === "refresh_token" && err.error === "invalid_grant" &&
         localStorage.getItem("sp_refresh") === body.refresh_token) {
-      const err = await res.json().catch(() => ({}));
-      if (err.error === "invalid_grant") localStorage.removeItem("sp_refresh");
+      localStorage.removeItem("sp_refresh");
     }
     return null;
   }
   const data = await res.json();
+  spLastError = "";
   saveTokens(data);
   return data.access_token;
 }
 
 async function handleRedirect() {
-  const code = new URLSearchParams(location.search).get("code");
-  if (!code) return;
-  await requestToken({
-    client_id: SP.clientId,
-    grant_type: "authorization_code",
-    code: code,
-    redirect_uri: SP.redirectUri,
-    code_verifier: localStorage.getItem("sp_verifier")
-  });
-  history.replaceState(null, "", location.pathname);
+  const params = new URLSearchParams(location.search);
+  const code = params.get("code");
+  const error = params.get("error");
+  if (!code && !error) return;
+  history.replaceState(null, "", location.pathname); // clean the address right away
+
+  if (error) {
+    spLastError = "Spotify refused the login (" + error + ")";
+  } else if (!localStorage.getItem("sp_verifier")) {
+    spLastError = "Login data was lost before Spotify came back. Tap Connect again.";
+  } else {
+    await requestToken({
+      client_id: SP.clientId,
+      grant_type: "authorization_code",
+      code: code,
+      redirect_uri: SP.redirectUri,
+      code_verifier: localStorage.getItem("sp_verifier")
+    });
+  }
+  setTimeout(() => goTo(1), 300); // land on the Spotify screen to see how it went
 }
 
 function refreshToken() {
@@ -129,7 +144,7 @@ async function spotify(path, method = "GET", retried = false) {
 function showLogin(message) {
   $("sp-login").classList.remove("hidden");
   $("sp-player").classList.add("hidden");
-  if (message) $("sp-msg").textContent = message;
+  if (message || spLastError) $("sp-msg").textContent = message || spLastError;
 }
 
 function showTrack(item) {
